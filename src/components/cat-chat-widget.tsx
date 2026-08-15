@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PawPrint, X, Send } from 'lucide-react'
+import { PawPrint, X, Send, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -27,11 +27,26 @@ const sampleQuestions = [
   '哪些猫咪需要接种疫苗？'
 ]
 
+/** 隐藏偏好持久化 key（'1' = 已收起到边缘） */
+const HIDDEN_KEY = 'cat-chat-widget-hidden'
+
 export function CatChatWidget() {
   const [isOpen, setIsOpen] = useState(false)
   const [messages, setMessages] = useState<Message[]>([welcomeMessage])
   const [input, setInput] = useState('')
   const [isTyping, setIsTyping] = useState(false)
+  const [isHidden, setIsHidden] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      localStorage.getItem(HIDDEN_KEY) === '1'
+  )
+
+  const toggleHidden = () => {
+    setIsHidden((prev) => {
+      localStorage.setItem(HIDDEN_KEY, prev ? '0' : '1')
+      return !prev
+    })
+  }
 
   const handleSendMessage = async () => {
     if (!input.trim()) return
@@ -74,18 +89,48 @@ export function CatChatWidget() {
 
   return (
     <>
-      {/* Floating Bubble Button */}
-      {!isOpen && (
+      {/* Floating Bubble Button + hide toggle */}
+      {!isOpen && !isHidden && (
+        <div className='group fixed bottom-6 right-6 z-50'>
+          <button
+            onClick={() => setIsOpen(true)}
+            className={cn(
+              'flex size-14 items-center justify-center',
+              'rounded-full bg-primary shadow-lg transition-all hover:scale-110 hover:shadow-xl',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+            )}
+            aria-label="打开猫咪聊天"
+          >
+            <PawPrint className="size-6 text-primary-foreground" />
+          </button>
+          <button
+            onClick={toggleHidden}
+            className={cn(
+              'absolute -right-1.5 -top-1.5 flex size-5',
+              'items-center justify-center rounded-full border bg-background shadow-md',
+              'text-muted-foreground transition-opacity hover:bg-muted hover:text-foreground',
+              'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+            )}
+            aria-label="收起猫咪聊天到边缘"
+          >
+            <ChevronRight className="size-3" />
+          </button>
+        </div>
+      )}
+
+      {/* Hidden edge tab（收起后的边缘把手，点击恢复悬浮球） */}
+      {!isOpen && isHidden && (
         <button
-          onClick={() => setIsOpen(true)}
+          onClick={toggleHidden}
           className={cn(
-            'fixed bottom-6 right-6 z-50 flex size-14 items-center justify-center',
-            'rounded-full bg-primary shadow-lg transition-all hover:scale-110 hover:shadow-xl',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+            'fixed bottom-10 right-0 z-50 flex flex-col items-center gap-1',
+            'rounded-l-full bg-primary py-4 pl-1 pr-1.5',
+            'text-primary-foreground shadow-lg transition-all hover:pl-2'
           )}
-          aria-label="打开猫咪聊天"
+          aria-label="显示猫咪聊天"
         >
-          <PawPrint className="size-6 text-primary-foreground" />
+          <ChevronLeft className="size-4" />
+          <PawPrint className="size-4" />
         </button>
       )}
 
