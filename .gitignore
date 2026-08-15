@@ -33,3 +33,6 @@ dist-pkg
 
 # 视频测试文件
 *.mp4
+
+# ZCode local session data
+.zcode/

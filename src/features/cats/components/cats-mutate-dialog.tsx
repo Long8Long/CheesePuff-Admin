@@ -49,6 +49,12 @@ type CatMutateDialogProps = {
   onSuccess?: () => void
 }
 
+const genderOptions = [
+  { label: '母猫', value: 'female' },
+  { label: '公猫', value: 'male' },
+  { label: '未知', value: 'unknown' },
+]
+
 const formSchema = z.object({
   name: z.string().optional(),
   breed: z.string().min(1, '请选择品种'),
@@ -62,6 +68,7 @@ const formSchema = z.object({
   idCardImage: z.array(mediaItemSchema).optional(),
   description: z.string().optional(),
   catcafeStatus: z.string().min(1, '请选择工作状态'),
+  gender: z.enum(['male', 'female', 'unknown']).optional(),
   visible: z.boolean().optional(),
 })
 
@@ -159,6 +166,7 @@ export function CatsMutateDialog({
           idCardImage: currentRow.idCardImage ?? [],
           description: currentRow.description ?? '',
           catcafeStatus: currentRow.catcafeStatus ?? undefined,
+          gender: currentRow.gender ?? 'unknown',
           visible: currentRow.visible,
         }
       : {
@@ -172,6 +180,7 @@ export function CatsMutateDialog({
           idCardImage: [],
           description: '',
           catcafeStatus: defaultStatus || undefined,
+          gender: 'unknown',
           visible: true,
         },
   })
@@ -200,6 +209,7 @@ export function CatsMutateDialog({
         idCardImage: data.idCardImage && data.idCardImage.length > 0 ? data.idCardImage : null,
         description: emptyStringToNull(data.description),
         catcafeStatus: emptyStringToNull<Cat['catcafeStatus']>(data.catcafeStatus),
+        gender: data.gender ?? 'unknown',
         visible: data.visible ?? true,
       }
 
@@ -229,6 +239,7 @@ export function CatsMutateDialog({
           idCardImage: [],
           description: '',
           catcafeStatus: defaultStatus || undefined,
+          gender: 'unknown',
           visible: true,
         })
         setAiFilledFields(new Set())
@@ -728,15 +739,33 @@ function FormWrapper({
                 </FormItem>
               )}
             />
-            <div className="space-y-3">
-              <FormLabel>客户是否可见</FormLabel>
-              <div className="flex items-center space-x-2">
-                <Switch
-                  checked={form.watch('visible')}
-                  onCheckedChange={(checked) => form.setValue('visible', checked)}
-                />
-                <label className="text-sm text-muted-foreground">在猫咖小程序中显示</label>
-              </div>
+            <FormField
+              control={form.control}
+              name="gender"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>性别</FormLabel>
+                  <SelectDropdown
+                    isControlled
+                    defaultValue={field.value}
+                    onValueChange={field.onChange}
+                    placeholder="请选择性别"
+                    items={genderOptions}
+                  />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <div className="space-y-3">
+            <FormLabel>客户是否可见</FormLabel>
+            <div className="flex items-center space-x-2">
+              <Switch
+                checked={form.watch('visible')}
+                onCheckedChange={(checked) => form.setValue('visible', checked)}
+              />
+              <label className="text-sm text-muted-foreground">在猫咖小程序中显示</label>
             </div>
           </div>
 

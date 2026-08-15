@@ -30,6 +30,7 @@ export const catSchema = z.object({
   idCardImage: z.array(mediaItemSchema).nullish(),
   description: z.string().nullish(),
   catcafeStatus: z.string().nullish(),
+  gender: z.enum(['male', 'female', 'unknown']).nullish(),
   visible: z.boolean().default(true),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),

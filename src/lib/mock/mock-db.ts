@@ -38,6 +38,14 @@ import type {
   GetConfigsListResponse,
   ConfigUpdate,
 } from '@/features/settings/cattery-config/models/config-api.types'
+import type {
+  BreedingRecord,
+  BreedingRecordCreate,
+  BreedingRecordUpdate,
+  BreedingStats,
+  GetBreedingRecordsParams,
+  PaginatedBreedingResponse,
+} from '@/features/breeding/models/breeding.types'
 
 faker.seed(12345)
 
@@ -65,6 +73,7 @@ class MockDB {
   breeds: CatBreed[] = []
   statuses: CatStatus[] = []
   configs: Config[] = []
+  breedingRecords: BreedingRecord[] = []
 
   constructor() {
     this.init()
@@ -74,8 +83,11 @@ class MockDB {
    * 初始化数据（深拷贝，避免污染模块级种子数据）
    */
   private init() {
-    // ─── Cats：复用现有 faker 生成器（50 条） ───
-    this.cats = clone(seedCats)
+    // ─── Cats：复用现有 faker 生成器（50 条），按序分配性别供育种选猫器使用 ───
+    this.cats = clone(seedCats).map((c, i) => ({
+      ...c,
+      gender: i % 2 === 0 ? 'female' : 'male',
+    }))
 
     // ─── Stores：参考 data.ts 的门店，补全 Store 类型字段 ───
     const seedStoreDefs = [
@@ -143,6 +155,87 @@ class MockDB {
         updated_at: faker.date.recent().toISOString(),
       },
     ]
+
+    // ─── Breeding Records：基于种子猫生成育种演示数据 ───
+    this.breedingRecords = this.initBreedingRecords()
+  }
+
+  /**
+   * 生成育种演示记录（约 12 条，覆盖四种状态）
+   */
+  private initBreedingRecords(): BreedingRecord[] {
+    const females = this.cats.filter((c) => c.gender === 'female')
+    const males = this.cats.filter((c) => c.gender === 'male')
+    if (females.length === 0 || males.length === 0) return []
+
+    const daysAgo = (days: number) => {
+      const d = new Date()
+      d.setDate(d.getDate() - days)
+      return d.toISOString().slice(0, 10)
+    }
+    const addDays = (dateStr: string, days: number) => {
+      const d = new Date(dateStr)
+      d.setDate(d.getDate() + days)
+      return d.toISOString().slice(0, 10)
+    }
+
+    const records: BreedingRecord[] = []
+    let seq = 0
+    const make = (
+      status: BreedingRecord['status'],
+      matingDaysAgo: number,
+      extra?: Partial<BreedingRecord>
+    ) => {
+      const queen = females[seq % females.length]
+      const king = males[seq % males.length]
+      const matingDate = daysAgo(matingDaysAgo)
+      seq++
+      return {
+        id: `breeding_${seq}`,
+        queenCatId: queen.id,
+        queenName: queen.name ?? '未命名',
+        kingCatId: king.id,
+        kingName: king.name ?? '未命名',
+        matingDate,
+        matingCount: 1 + (seq % 3 === 0 ? 1 : 0),
+        dueDate: addDays(matingDate, 63),
+        birthDate: null,
+        kittenCount: null,
+        status,
+        note: null,
+        createdAt: nowISO(),
+        updatedAt: nowISO(),
+        ...extra,
+      }
+    }
+
+    // 配种中（近期配种）
+    records.push(make('mating', 5), make('mating', 12), make('mating', 18))
+    // 妊娠中（配种 30~55 天）
+    records.push(make('pregnant', 40), make('pregnant', 48), make('pregnant', 55))
+    // 已生产（配种 100~150 天前，生产 30~80 天前）
+    records.push(
+      make('born', 110, {
+        birthDate: daysAgo(47),
+        kittenCount: 4,
+      }),
+      make('born', 125, {
+        birthDate: daysAgo(62),
+        kittenCount: 2,
+      }),
+      make('born', 140, {
+        birthDate: daysAgo(77),
+        kittenCount: 5,
+      }),
+      make('born', 150, {
+        birthDate: daysAgo(87),
+        kittenCount: 3,
+      })
+    )
+    // 已取消
+    records.push(make('cancelled', 60), make('cancelled', 80))
+
+    return records
   }
 
   // ============================================
@@ -376,6 +469,111 @@ class MockDB {
       updated_at: nowISO(),
     }
     return this.configs[idx]
+  }
+
+  // ============================================
+  // Breeding Records CRUD + Stats
+  // ============================================
+
+  private catName(id: string): string {
+    return this.cats.find((c) => c.id === id)?.name ?? '未命名'
+  }
+
+  listBreedingRecords(
+    params: GetBreedingRecordsParams
+  ): PaginatedBreedingResponse {
+    let result = [...this.breedingRecords]
+
+    if (params.status) result = result.filter((r) => r.status === params.status)
+    if (params.year)
+      result = result.filter(
+        (r) => Number(r.matingDate.slice(0, 4)) === params.year
+      )
+
+    // 配种日期倒序（与真实后端一致）
+    result.sort((a, b) => b.matingDate.localeCompare(a.matingDate))
+
+    const page = params.page ?? 1
+    const pageSize = params.pageSize ?? 10
+    const total = result.length
+    const pages = Math.ceil(total / pageSize) || 1
+    const paged = result.slice((page - 1) * pageSize, page * pageSize)
+
+    return {
+      breedingRecords: paged,
+      pagination: { page, pageSize, total, pages },
+    }
+  }
+
+  findBreedingRecord(id: string): BreedingRecord | undefined {
+    return this.breedingRecords.find((r) => r.id === id)
+  }
+
+  createBreedingRecord(data: BreedingRecordCreate): BreedingRecord {
+    const now = nowISO()
+    const record: BreedingRecord = {
+      id: `breeding_${Date.now()}`,
+      queenCatId: data.queenCatId,
+      queenName: this.catName(data.queenCatId),
+      kingCatId: data.kingCatId,
+      kingName: this.catName(data.kingCatId),
+      matingDate: data.matingDate,
+      matingCount: data.matingCount ?? 1,
+      dueDate: data.dueDate ?? null,
+      birthDate: null,
+      kittenCount: null,
+      status: 'mating',
+      note: data.note ?? null,
+      createdAt: now,
+      updatedAt: now,
+    }
+    this.breedingRecords.unshift(record)
+    return record
+  }
+
+  updateBreedingRecord(
+    id: string,
+    data: BreedingRecordUpdate
+  ): BreedingRecord | undefined {
+    const idx = this.breedingRecords.findIndex((r) => r.id === id)
+    if (idx === -1) return undefined
+    const merged = {
+      ...this.breedingRecords[idx],
+      ...data,
+      updatedAt: nowISO(),
+    } as BreedingRecord
+    // 猫变更时同步冗余名称
+    if (data.queenCatId) merged.queenName = this.catName(data.queenCatId)
+    if (data.kingCatId) merged.kingName = this.catName(data.kingCatId)
+    this.breedingRecords[idx] = merged
+    return merged
+  }
+
+  removeBreedingRecord(id: string): void {
+    this.breedingRecords = this.breedingRecords.filter((r) => r.id !== id)
+  }
+
+  /**
+   * 育种概览统计（口径与真实后端一致，PRD §2.3）
+   */
+  getBreedingStats(): BreedingStats {
+    const currentYear = new Date().getFullYear()
+    const newborn = this.breedingRecords
+      .filter(
+        (r) =>
+          r.status === 'born' &&
+          r.birthDate &&
+          Number(r.birthDate.slice(0, 4)) === currentYear
+      )
+      .reduce((sum, r) => sum + (r.kittenCount ?? 0), 0)
+
+    return {
+      breedingCats: this.cats.length,
+      newbornKittensThisYear: newborn,
+      pregnantQueens: this.breedingRecords.filter((r) => r.status === 'pregnant')
+        .length,
+      totalRecords: this.breedingRecords.length,
+    }
   }
 }
 

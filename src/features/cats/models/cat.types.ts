@@ -61,6 +61,10 @@ export interface Cat {
   idCardImage: MediaItem[] | null
   description: string | null | undefined
   catcafeStatus: CatCafeStatus | null | undefined
+  /**
+   * 性别，育种管理选猫使用 / Gender (used by breeding cat selectors)
+   */
+  gender?: 'male' | 'female' | 'unknown' | null
   visible: boolean
   createdAt: string | undefined
   updatedAt: string | undefined

@@ -138,6 +138,33 @@ function dispatch(method: string, url: string, body: Record<string, unknown>, pa
     }
   }
 
+  // ─── Breeding Records ───
+  // 注意：/stats 是固定子路径，需在 /:id 之前匹配
+  if (tryMatch('GET', '/api/v1/admin/breeding-records')) {
+    return ok(mockDB.listBreedingRecords(params as never))
+  }
+  if (tryMatch('GET', '/api/v1/admin/breeding-records/stats')) {
+    return ok(mockDB.getBreedingStats())
+  }
+  {
+    const p = tryMatch('GET', '/api/v1/admin/breeding-records/:id')
+    if (p) return ok(mockDB.findBreedingRecord(p.id) ?? null)
+  }
+  if (tryMatch('POST', '/api/v1/admin/breeding-records')) {
+    return ok(mockDB.createBreedingRecord(body as never))
+  }
+  {
+    const p = tryMatch('PATCH', '/api/v1/admin/breeding-records/:id')
+    if (p) return ok(mockDB.updateBreedingRecord(p.id, body as never))
+  }
+  {
+    const p = tryMatch('DELETE', '/api/v1/admin/breeding-records/:id')
+    if (p) {
+      mockDB.removeBreedingRecord(p.id)
+      return ok(null)
+    }
+  }
+
   // ─── Stores ───
   if (tryMatch('GET', '/api/v1/admin/stores')) {
     return ok(mockDB.listStores(params as never))
