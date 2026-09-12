@@ -279,7 +279,7 @@ const result = await fill('cats', text)
 - 多阶段构建 (Node.js 22 Alpine)
 - pnpm 10 依赖管理
 - 构建参数 `VITE_API_MOCK` 用于开发模式
-- 生产环境使用 `serve` 静态文件服务器 (端口 80)
+- 生产环境使用 `serve` 静态文件服务器 (端口 8002)
 
 **构建命令**:
 
@@ -288,7 +288,7 @@ const result = await fill('cats', text)
 docker build -t cheesepuff-admin:latest .
 
 # 运行容器
-docker run -p 8080:80 cheesepuff-admin:latest
+docker run -p 8080:8002 cheesepuff-admin:latest
 
 # 带环境变量构建
 docker build --build-arg VITE_API_BASE_URL=https://api.example.com -t cheesepuff-admin:latest .
@@ -359,5 +359,5 @@ pnpm run knip            # 分析未使用的导出/依赖
 
 # Docker
 docker build -t cheesepuff-admin:latest .    # 构建 Docker 镜像
-docker run -p 8080:80 cheesepuff-admin:latest # 运行容器
+docker run -p 8080:8002 cheesepuff-admin:latest # 运行容器
 ```

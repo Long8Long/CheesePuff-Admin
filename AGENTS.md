@@ -33,7 +33,7 @@ pnpm run knip            # Analyze unused exports/dependencies
 
 # Docker
 docker build -t cheesepuff-admin:latest .    # Build Docker image
-docker run -p 8080:80 cheesepuff-admin:latest # Run container
+docker run -p 8080:8002 cheesepuff-admin:latest # Run container
 ```
 
 ## Project Architecture
@@ -204,7 +204,7 @@ The project includes a Dockerfile for containerized deployment:
 docker build -t cheesepuff-admin:latest .
 
 # Run container
-docker run -p 8080:80 cheesepuff-admin:latest
+docker run -d -p 8080:8002 --restart unless-stopped cheesepuff-admin:latest
 
 # Build with API mock enabled
 docker build --build-arg VITE_API_MOCK=true -t cheesepuff-admin:latest .

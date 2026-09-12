@@ -141,7 +141,7 @@ docker build -t cheesepuff-admin:latest .
 ### 运行容器
 
 ```bash
-docker run -p 8080:80 cheesepuff-admin:latest
+docker run -p 8080:8002 cheesepuff-admin:latest
 ```
 
 访问 `http://localhost:8080` 查看应用
@@ -196,7 +196,7 @@ pnpm run knip            # 分析未使用的代码
 
 # Docker
 docker build -t cheesepuff-admin:latest .
-docker run -p 8080:80 cheesepuff-admin:latest
+docker run -p 8080:8002 cheesepuff-admin:latest
 ```
 
 ## 配置说明

@@ -35,7 +35,7 @@ COPY --from=builder /app/dist ./dist
 
 # Set environment
 ENV NODE_ENV=production
-ENV PORT=80
+ENV PORT=8002
 
 # Expose port 8002
 EXPOSE 8002

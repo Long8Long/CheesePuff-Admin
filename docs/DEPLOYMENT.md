@@ -22,7 +22,7 @@
          ▼                   ▼                   ▼
 ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
 │  Admin      │    │   Web       │    │   API       │
-│  :80        │    │  :80        │    │  :8080      │
+│  :8002      │    │  :80        │    │  :8080      │
 └─────────────┘    └─────────────┘    └─────────────┘
    (本项目)         (其他前端)          (后端服务)
 ```
@@ -82,7 +82,7 @@ events {
 http {
     # Upstream 后端服务 (容器名:端口)
     upstream cheesepuff_admin {
-        server cheesepuff-admin:80;
+        server cheesepuff-admin:8002;
     }
 
     server {
@@ -115,7 +115,7 @@ http {
 http {
     # 多个后端服务
     upstream admin_backend {
-        server cheesepuff-admin:80;
+        server cheesepuff-admin:8002;
     }
 
     upstream web_frontend {
