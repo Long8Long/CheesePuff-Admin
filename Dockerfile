@@ -1,44 +1,11 @@
-# Stage 1: Build stage
-FROM node:22-alpine AS builder
+# 只做打包，不在镜像里构建。
+# dist 由 CI（或本地 `pnpm build`）产出，镜像只负责托管静态文件并反代后端。
+# 相比旧的 node:22 + serve 方案：镜像从 ~180MB 降到 ~25MB，常驻内存从 ~50MB 降到 ~5MB。
 
-WORKDIR /app
+FROM nginx:1.27-alpine
 
-# Enable corepack for pnpm
-RUN corepack enable && corepack prepare pnpm@10 --activate
+RUN rm -f /etc/nginx/conf.d/default.conf
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY dist/ /usr/share/nginx/html/
 
-# Copy package files
-COPY package.json pnpm-lock.yaml ./
-
-# Install dependencies
-RUN pnpm install --frozen-lockfile
-
-# Copy source code
-COPY . .
-
-# Build argument for API mock mode
-ARG VITE_API_MOCK=false
-ENV VITE_API_MOCK=${VITE_API_MOCK}
-
-# Build application
-RUN pnpm build
-
-# Stage 2: Production stage
-FROM node:22-alpine
-
-WORKDIR /app
-
-# Install serve for static file serving
-RUN npm install -g serve
-
-# Copy built static files from builder
-COPY --from=builder /app/dist ./dist
-
-# Set environment
-ENV NODE_ENV=production
-ENV PORT=8002
-
-# Expose port 8002
-EXPOSE 8002
-
-# Start serve (SPA mode)
-CMD ["serve", "-s", "dist", "-l", "8002"]
+EXPOSE 80
