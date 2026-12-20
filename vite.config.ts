@@ -19,4 +19,12 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  // 开发期把 /api 与 /mcp 转发到本地后端，生产由 nginx 转发。
+  // 这样 VITE_API_BASE_URL 在两种环境统一为空，请求路径保持一致。
+  server: {
+    proxy: {
+      '/api': { target: 'http://localhost:8010', changeOrigin: true },
+      '/mcp': { target: 'http://localhost:8010', changeOrigin: true },
+    },
+  },
 })

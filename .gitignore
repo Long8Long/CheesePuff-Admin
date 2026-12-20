@@ -19,6 +19,12 @@ dist-pkg
 *.local
 
 .env
+.env.local
+.env.*.local
+
+# 镜像仓库推送凭证（本地文件，绝不入库）
+.tcr.env
+.tcr.env.*
 
 # Editor directories and files
 .vscode/*
