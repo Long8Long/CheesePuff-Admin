@@ -4,6 +4,22 @@ name: Deploy Admin
 on:
   push:
     branches: [main]
+    # 只改文档/工具配置的提交不重建镜像，避免无意义的发布与容器重启。
+    # 用排除列表而非白名单：新增目录漏配时最多多跑一次部署，
+    # 白名单漏配则会造成「该部署却没部署」的静默故障。
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - 'LICENSE'
+      - '.gitignore'
+      - '.claude/**'
+      - '.agents/**'
+      - '.zcode/**'
+      - 'components.json'
+      - 'knip.config.ts'
+      - 'cz.yaml'
+      - 'netlify.toml'
+      - 'eslint.config.js'
   workflow_dispatch:
 
 concurrency:
