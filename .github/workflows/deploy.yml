@@ -40,12 +40,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 必须放在 setup-node 之前：cache: pnpm 需要 pnpm 已安装。
+      # 版本由 package.json 的 packageManager 决定，避免 npm install -g pnpm
+      # 装到最新的 pnpm 12（大版本行为与 lockfile v9 的模式不一致）。
+      - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-
-      - name: Install pnpm
-        run: npm install -g pnpm
+          cache: 'pnpm'
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
